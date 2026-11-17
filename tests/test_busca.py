@@ -105,3 +105,42 @@ def test_href_absoluto_com_querystring():
     linha["href"] = f"{config.BASE_URL}/processos/processos/details/100?aba=dados"
 
     assert legalone.interpretar_busca([linha], CNJ).id_legalone == "100"
+
+
+def test_incidente_so_vale_quando_pedido_e_sem_pasta_processo():
+    linhas = [_linha("100", CNJ, tipo="Recurso"), _linha("102", CNJ, tipo="Incidente")]
+
+    r = legalone.interpretar_busca(linhas, CNJ, aceitar_incidente=True)
+
+    assert r.encontrado is True
+    assert r.id_legalone == "102"
+    assert r.detalhe == "pasta Incidente"
+
+
+def test_com_pasta_processo_o_incidente_nao_recebe_a_tarefa():
+    r = legalone.interpretar_busca([
+        _linha("102", CNJ, tipo="Incidente"),
+        _linha("101", CNJ, tipo="Processo"),
+    ], CNJ, aceitar_incidente=True)
+
+    assert r.id_legalone == "101"
+    assert r.detalhe == ""
+
+
+def test_dois_incidentes_e_ambiguo():
+    r = legalone.interpretar_busca([
+        _linha("102", CNJ, tipo="Incidente"),
+        _linha("103", CNJ, tipo="Incidente"),
+    ], CNJ, aceitar_incidente=True)
+
+    assert r.encontrado is False
+    assert r.ambiguo is True
+    assert "pastas do tipo Incidente" in r.detalhe
+
+
+def test_so_recurso_continua_de_fora_mesmo_aceitando_incidente():
+    r = legalone.interpretar_busca([_linha("100", CNJ, tipo="Recurso")], CNJ,
+                                   aceitar_incidente=True)
+
+    assert r.encontrado is False
+    assert r.detalhe == "nenhuma pasta do tipo Processo nem Incidente (achei: Recurso)"

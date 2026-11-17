@@ -73,6 +73,7 @@ class AutomadorFalso:
         self.enviadas: list = []
         self.duplicatas_checadas: list[str] = []
         self.buscados: list[str] = []
+        self.aceitou_incidente: list[bool] = []
         self.checagens_de_duplicata = 0
         self.abas_criadas = 0
         self.aba_sumiu = False
@@ -92,8 +93,9 @@ class AutomadorFalso:
         self.abas_criadas += 1
         self.aba_sumiu = False
 
-    def buscar_processo(self, cnj):
+    def buscar_processo(self, cnj, aceitar_incidente=False):
         self.buscados.append(cnj)
+        self.aceitou_incidente.append(aceitar_incidente)
         resposta = self.buscas.get(cnj, legalone.ResultadoBusca(
             False, detalhe="nenhum resultado"))
         # BaseException, e nao Exception: KeyboardInterrupt e um dos casos
@@ -254,6 +256,18 @@ def test_cada_linha_recebe_a_tarefa_que_a_planilha_mandou(registro):
     assert situacao_de(registro, "A", DEFESA) == ledger_mod.OK
     assert situacao_de(registro, "B", FINAL) == ledger_mod.OK
     assert r.contagem["ok"] == 2
+
+
+def test_so_o_modo_planilha_aceita_pasta_incidente(registro, perfil):
+    # Publicacao de cumprimento de sentenca: no Legal One o numero publicado
+    # muitas vezes so existe como pasta Incidente.
+    planilha_ = dataclasses.replace(perfil, nome=config.NOME_PLANILHA)
+    automador = AutomadorFalso({CNJ: achou()})
+    rodada(automador, registro, planilha_).executar_fila([processo()])
+    rodada_auto(automador, registro).executar_fila([processo(tarefa=DEFESA)])
+    rodada(automador, registro, perfil).executar_fila([processo()])
+
+    assert automador.aceitou_incidente == [True, False, False]
 
 
 def test_mesmo_processo_com_as_duas_tarefas_recebe_as_duas(registro):

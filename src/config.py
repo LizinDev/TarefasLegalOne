@@ -102,6 +102,11 @@ COL_PROCESSO = 4
 # So cadastramos em pastas do tipo "Processo"; recurso e incidente compartilham
 # o mesmo numero CNJ e cadastrar neles duplicaria a tarefa.
 TIPO_ACEITO = "Processo"
+# No modo --tarefa planilha (publicacoes), o cumprimento de sentenca muitas
+# vezes so existe como pasta Incidente com o numero publicado. Sem pasta
+# Processo com esse numero, a tarefa vai para o Incidente, se for um so.
+# Recurso continua de fora.
+TIPO_ALTERNATIVO = "Incidente"
 
 # --- Perfis de tarefa --------------------------------------------------------
 
