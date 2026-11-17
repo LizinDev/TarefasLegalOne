@@ -12,6 +12,7 @@ from selenium import webdriver
 from selenium.common.exceptions import (
     ElementClickInterceptedException,
     NoSuchWindowException,
+    StaleElementReferenceException,
     TimeoutException,
     WebDriverException,
 )
@@ -437,9 +438,15 @@ class AutomadorLegalOne:
                     return td
             return False
 
-        self.wait.until(linha_do_nome).click()
+        # O clique na linha remonta o campo do envolvido (observado em
+        # 17/11/2026: o elemento achado logo depois some do DOM no meio da
+        # leitura). A lista tambem pode se redesenhar enquanto e varrida. Nos
+        # dois casos, procurar de novo e o certo, e nao falhar o processo.
+        espera = WebDriverWait(self.driver, config.TIMEOUT_PADRAO,
+                               ignored_exceptions=[StaleElementReferenceException])
+        espera.until(linha_do_nome).click()
 
-        self.wait.until(lambda d: d.find_element(
+        espera.until(lambda d: d.find_element(
             By.CSS_SELECTOR, seletores.RESPONSAVEL
         ).get_attribute("value") == nome)
 

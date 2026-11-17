@@ -579,7 +579,8 @@ e os outros modos não mudam. No formulário, a hora de início passa a ser escr
 antes da data e da hora de conclusão: o Legal One mantém a duração ao mudar a
 hora de início, e 23:59 empurrava a conclusão para o dia seguinte. A escolha do
 tipo espera a árvore de tipos terminar de montar antes de concluir que a linha
-está escondida.
+está escondida. A troca do responsável tolera o campo remontado depois do clique
+na lista (antes, um `StaleElementReferenceException` derrubava o processo).
 
 1.9.0 — no modo `--tarefa planilha`, o dia de `INÍCIO DA TAREFA` entra na
 chave do ledger e na deduplicação da planilha: a mesma descrição no mesmo
