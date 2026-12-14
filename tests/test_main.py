@@ -1001,9 +1001,12 @@ def test_mesmo_ato_em_outro_dia_e_cadastrado_e_a_retomada_nao_duplica(
     assert automador.tarefas == [ALVARA, ALVARA]
 
     # Os relatorios mostram a descricao que foi ao Legal One, sem a chave.
+    # O CSV ordena pela chave, que leva a data em DD/MM/AAAA: quando os dois
+    # dias caem em meses diferentes, a ordem das linhas inverte. Compara sem
+    # ordem para o teste nao depender do dia em que roda.
     linhas = _linhas_csv(dados_tmp / "relatorio.csv")
-    assert [(lin["TAREFA"], lin["DATA_INICIO"]) for lin in linhas] == [
-        (ALVARA, f"{_dia(1)} 23:59:00"), (ALVARA, f"{_dia(8)} 23:59:00")]
+    assert sorted((lin["TAREFA"], lin["DATA_INICIO"]) for lin in linhas) == sorted([
+        (ALVARA, f"{_dia(1)} 23:59:00"), (ALVARA, f"{_dia(8)} 23:59:00")])
     hoje = datetime.date.today().isoformat()
     ws = load_workbook(dados_tmp / f"cadastrados_{hoje}.xlsx").active
     assert [ws.cell(row=i, column=3).value for i in (2, 3)] == [ALVARA, ALVARA]
