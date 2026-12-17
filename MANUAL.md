@@ -771,6 +771,17 @@ dia (uma que atravessa a meia-noite, um dia com duas). Só lê o ledger.
 python scripts\planilha_da_leva.py --desde 2026-09-10T14:00 --ate 2026-09-10T18:20 --saida "Cadastros\Cadastrados Quarta Leva dia 10 de setembro.xlsx"
 ```
 
+**`planilha_modelo.py`** — gera a planilha modelo do modo `--tarefa planilha`:
+a aba `Tarefas` só com o cabeçalho (colunas formatadas como texto e lista de
+status) e a aba `Instruções`, com a explicação de cada coluna e um exemplo de
+números fictícios. Os nomes das colunas vêm do `config.py`. Não abre o Chrome e
+não lê o ledger; não grava por cima de um arquivo que já exista sem
+`--sobrescrever`.
+
+```powershell
+python scripts\planilha_modelo.py [--saida "Planilhas\Custas outubro.xlsx"] [--sobrescrever]
+```
+
 **`rodada_ate_a_meta.ps1`** — solta uma rodada longa e a religa até cadastrar N
 tarefas, pedindo a cada vez só o que falta (`--max-cadastros`). Decide pelo
 código de saída: religa depois de disjuntor (1), conferindo antes se o Chrome e

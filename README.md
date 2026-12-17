@@ -429,7 +429,7 @@ src/
 ├── ledger.py     # checkpoint em SQLite + exportação dos CSVs
 └── relatorio.py  # planilha Excel do dia (a que vai para o supervisor)
 
-scripts/          # ferramentas de operação: auditoria, planilha por leva, rodada até a meta
+scripts/          # ferramentas de operação: auditoria, planilha por leva, planilha modelo, rodada até a meta
 tarefas.toml      # perfis de tarefa (--tarefa)
 tests/            # pytest — nenhum teste abre o Chrome
 .github/          # CI, análise de dependências e Dependabot
@@ -580,7 +580,8 @@ antes da data e da hora de conclusão: o Legal One mantém a duração ao mudar 
 hora de início, e 23:59 empurrava a conclusão para o dia seguinte. A escolha do
 tipo espera a árvore de tipos terminar de montar antes de concluir que a linha
 está escondida. A troca do responsável tolera o campo remontado depois do clique
-na lista (antes, um `StaleElementReferenceException` derrubava o processo).
+na lista (antes, um `StaleElementReferenceException` derrubava o processo). Novo
+`scripts/planilha_modelo.py`: gera a planilha modelo do modo `--tarefa planilha`.
 
 1.9.0 — no modo `--tarefa planilha`, o dia de `INÍCIO DA TAREFA` entra na
 chave do ledger e na deduplicação da planilha: a mesma descrição no mesmo
