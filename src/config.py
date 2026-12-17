@@ -102,6 +102,11 @@ COL_PROCESSO = 4
 # So cadastramos em pastas do tipo "Processo"; recurso e incidente compartilham
 # o mesmo numero CNJ e cadastrar neles duplicaria a tarefa.
 TIPO_ACEITO = "Processo"
+# No modo --tarefa planilha (publicacoes), o cumprimento de sentenca muitas
+# vezes so existe como pasta Incidente com o numero publicado. Sem pasta
+# Processo com esse numero, a tarefa vai para o Incidente, se for um so.
+# Recurso continua de fora.
+TIPO_ALTERNATIVO = "Incidente"
 
 # --- Perfis de tarefa --------------------------------------------------------
 
@@ -453,5 +458,5 @@ def planilha_do_dia(dia: str) -> str:
     return str(DATA_DIR / f"cadastrados_{dia}.xlsx")
 
 
-VERSION = "1.8.0"
+VERSION = "1.9.1"
 PROJECT_NAME = "Cadastro de tarefas em lote - Legal One"

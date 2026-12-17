@@ -12,6 +12,7 @@ from selenium import webdriver
 from selenium.common.exceptions import (
     ElementClickInterceptedException,
     NoSuchWindowException,
+    StaleElementReferenceException,
     TimeoutException,
     WebDriverException,
 )
@@ -64,7 +65,8 @@ def _coluna(cels: list[str], i: int) -> str:
     return cels[i].strip() if i < len(cels) else ""
 
 
-def interpretar_busca(linhas: list[dict], cnj: str) -> ResultadoBusca:
+def interpretar_busca(linhas: list[dict], cnj: str,
+                      aceitar_incidente: bool = False) -> ResultadoBusca:
     """Transforma as linhas da grade de resultados no processo escolhido.
 
     Separada do Selenium para poder ser testada com as linhas na mao — e aqui
@@ -99,19 +101,27 @@ def interpretar_busca(linhas: list[dict], cnj: str) -> ResultadoBusca:
 
     # Recurso e incidente repetem o CNJ do processo principal; cadastrar
     # neles criaria tarefa duplicada para a mesma cobranca.
-    processos = [c for c in exatos if c["tipo"] == config.TIPO_ACEITO]
+    tipo_aceito = config.TIPO_ACEITO
+    processos = [c for c in exatos if c["tipo"] == tipo_aceito]
+    if not processos and aceitar_incidente:
+        # So quando nao ha pasta Processo: com ela, o Incidente de mesmo numero
+        # receberia a tarefa em dobro.
+        tipo_aceito = config.TIPO_ALTERNATIVO
+        processos = [c for c in exatos if c["tipo"] == tipo_aceito]
     if not processos:
         tipos = ", ".join(sorted({c["tipo"] for c in exatos}))
+        aceitos = config.TIPO_ACEITO + (
+            f" nem {config.TIPO_ALTERNATIVO}" if aceitar_incidente else "")
         return ResultadoBusca(
             False,
-            detalhe=f"nenhuma pasta do tipo {config.TIPO_ACEITO} (achei: {tipos})",
+            detalhe=f"nenhuma pasta do tipo {aceitos} (achei: {tipos})",
         )
 
     ids = {c["id"] for c in processos}
     if len(ids) > 1:
         return ResultadoBusca(
             False,
-            detalhe=f"ambiguo: {len(ids)} pastas do tipo {config.TIPO_ACEITO}, "
+            detalhe=f"ambiguo: {len(ids)} pastas do tipo {tipo_aceito}, "
                     f"ids {sorted(ids)}",
             ambiguo=True,
         )
@@ -121,6 +131,7 @@ def interpretar_busca(linhas: list[dict], cnj: str) -> ResultadoBusca:
         True,
         id_legalone=escolhido["id"],
         status=escolhido["status"],
+        detalhe="" if tipo_aceito == config.TIPO_ACEITO else f"pasta {tipo_aceito}",
     )
 
 
@@ -280,7 +291,8 @@ class AutomadorLegalOne:
 
     # --- busca ---------------------------------------------------------------
 
-    def buscar_processo(self, cnj: str) -> ResultadoBusca:
+    def buscar_processo(self, cnj: str,
+                        aceitar_incidente: bool = False) -> ResultadoBusca:
         """Acha o id interno do processo a partir do numero CNJ."""
         self._ir_para(config.URL_BUSCA.format(cnj=urllib.parse.quote(cnj)))
         self._esperar_carregar()
@@ -298,7 +310,7 @@ class AutomadorLegalOne:
                 "a pagina de busca de processos nao carregou como esperado; "
                 "nao da para afirmar que o processo nao existe"
             )
-        return interpretar_busca(resultado["linhas"], cnj)
+        return interpretar_busca(resultado["linhas"], cnj, aceitar_incidente)
 
     def tarefa_ja_existe(self, id_legalone: str, descricao: str) -> bool:
         """Diz se o processo ja tem uma tarefa com essa descricao."""
@@ -426,9 +438,15 @@ class AutomadorLegalOne:
                     return td
             return False
 
-        self.wait.until(linha_do_nome).click()
+        # O clique na linha remonta o campo do envolvido (observado em
+        # 17/11/2026: o elemento achado logo depois some do DOM no meio da
+        # leitura). A lista tambem pode se redesenhar enquanto e varrida. Nos
+        # dois casos, procurar de novo e o certo, e nao falhar o processo.
+        espera = WebDriverWait(self.driver, config.TIMEOUT_PADRAO,
+                               ignored_exceptions=[StaleElementReferenceException])
+        espera.until(linha_do_nome).click()
 
-        self.wait.until(lambda d: d.find_element(
+        espera.until(lambda d: d.find_element(
             By.CSS_SELECTOR, seletores.RESPONSAVEL
         ).get_attribute("value") == nome)
 
@@ -476,6 +494,13 @@ class AutomadorLegalOne:
         linha = self.wait.until(EC.presence_of_element_located((
             By.CSS_SELECTOR, seletores.LINHA_TIPO.format(tipo_id=tarefa.tipo_id)
         )))
+        # A arvore chega por AJAX e leva ~2 s para montar (observado em
+        # 17/11/2026): logo depois de existir, um tipo de 1o nivel ainda pode
+        # estar invisivel. Espera ele aparecer antes de concluir que e um
+        # subtipo recolhido.
+        with contextlib.suppress(TimeoutException):
+            self.wait.until(lambda d: linha.is_displayed()
+                            or "child-of-" in (linha.get_attribute("class") or ""))
         if not linha.is_displayed():
             # Subtipo: o pai vem recolhido. A classe child-of-<pai> diz qual e.
             pai = next((c.removeprefix("child-of-")
@@ -726,12 +751,16 @@ class AutomadorLegalOne:
         if tarefa.data_publicacao or tarefa.data_disponibilizacao:
             self._esperar_ajax()
 
-        self._preencher_data(seletores.DATA_INICIAL, tarefa.data_inicio)
-        self._preencher_data(seletores.DATA_FINAL, tarefa.data_fim)
+        # Ordem: inicio (data e hora) e so depois fim (data e hora). Observado
+        # em 17/11/2026: o formulario mantem a duracao (30 min por padrao) ao
+        # mudar a hora de inicio; 23:59 empurrava o fim para 00:29 do dia
+        # seguinte e a data final escrita antes virava o dia seguinte.
         # Sem hora pedida, fica a que o formulario sugere — o comportamento de
         # sempre. Hora so e escrita quando a tarefa traz uma.
+        self._preencher_data(seletores.DATA_INICIAL, tarefa.data_inicio)
         if tarefa.hora_inicio:
             self._preencher_data(seletores.HORA_INICIAL, tarefa.hora_inicio)
+        self._preencher_data(seletores.DATA_FINAL, tarefa.data_fim)
         if tarefa.hora_fim:
             self._preencher_data(seletores.HORA_FINAL, tarefa.hora_fim)
         self._selecionar_status(tarefa.status)

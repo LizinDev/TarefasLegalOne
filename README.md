@@ -429,7 +429,7 @@ src/
 ├── ledger.py     # checkpoint em SQLite + exportação dos CSVs
 └── relatorio.py  # planilha Excel do dia (a que vai para o supervisor)
 
-scripts/          # ferramentas de operação: auditoria, planilha por leva, rodada até a meta
+scripts/          # ferramentas de operação: auditoria, planilha por leva, planilha modelo, rodada até a meta
 tarefas.toml      # perfis de tarefa (--tarefa)
 tests/            # pytest — nenhum teste abre o Chrome
 .github/          # CI, análise de dependências e Dependabot
@@ -539,8 +539,11 @@ Enquanto for privado ele aparece como pulado, não como falha.
   (1 Processo + 2 Recursos) e a tarefa vai só para a principal. Quando o número
   existe **apenas** como recurso ou incidente, o programa não adivinha — marca
   como `nao_encontrado` com o motivo `nenhuma pasta do tipo Processo (achei:
-  ...)` e joga na lista de conferência. Para mudar esse critério, veja
-  `TIPO_ACEITO` em `config.py`.
+  ...)` e joga na lista de conferência. Exceção: no modo `--tarefa planilha`
+  (publicações), sem pasta Processo, uma pasta `Incidente` única recebe a
+  tarefa — o cumprimento de sentença costuma existir só assim; dois incidentes
+  é `ambiguo`, e recurso continua de fora. Para mudar esse critério, veja
+  `TIPO_ACEITO` e `TIPO_ALTERNATIVO` em `config.py`.
 - **Um disjuntor para a rodada se a sessão cair.** Numa rodada saudável os
   "não encontrado" aparecem espalhados; muitos seguidos significa que a sessão
   do Legal One caiu, não que os processos sumiram. Depois de
@@ -570,7 +573,17 @@ Para os ~12 mil processos únicos da planilha, o fluxo completo fica na casa das
 
 ## Versão
 
-**1.9.0** — no modo `--tarefa planilha`, o dia de `INÍCIO DA TAREFA` entra na
+**1.9.1** — no modo `--tarefa planilha`, sem pasta Processo com o número, a
+tarefa vai para a pasta Incidente (se houver uma só); Recurso continua de fora,
+e os outros modos não mudam. No formulário, a hora de início passa a ser escrita
+antes da data e da hora de conclusão: o Legal One mantém a duração ao mudar a
+hora de início, e 23:59 empurrava a conclusão para o dia seguinte. A escolha do
+tipo espera a árvore de tipos terminar de montar antes de concluir que a linha
+está escondida. A troca do responsável tolera o campo remontado depois do clique
+na lista (antes, um `StaleElementReferenceException` derrubava o processo). Novo
+`scripts/planilha_modelo.py`: gera a planilha modelo do modo `--tarefa planilha`.
+
+1.9.0 — no modo `--tarefa planilha`, o dia de `INÍCIO DA TAREFA` entra na
 chave do ledger e na deduplicação da planilha: a mesma descrição no mesmo
 processo em outro dia passa a ser outra tarefa, em vez de ser pulada em silêncio
 como já cadastrada (ou de parar a leitura como conflito, quando vinha na mesma

@@ -444,7 +444,8 @@ class Rodada:
             self.automador.usar_aba_propria()
 
         perfil = self._perfil_de(proc)
-        self._busca = busca = self.automador.buscar_processo(proc.cnj)
+        self._busca = busca = self.automador.buscar_processo(
+            proc.cnj, aceitar_incidente=self.perfil.nome == config.NOME_PLANILHA)
         if not busca.encontrado:
             return self._nao_encontrado(proc, busca, i, total)
 
